@@ -141,20 +141,26 @@ export async function matchSuppliersForRequest(opts: {
 
     // 3. Country / shipping match
     let countryPoints = 0;
-    let countryExplanation = "No country or shipping region specified on the request.";
+    let countryExplanation: string;
+    const regionSet = shipBySupplier.get(s.id) || new Set();
+    const wanted = opts.deliveryRegionText?.toLowerCase();
+    const shipsToWantedRegion = wanted ? [...regionSet].some((r) => wanted.includes(r) || r.includes(wanted)) : false;
     if (opts.countryId && s.countryId === opts.countryId) {
       countryPoints = weights.countryShippingMatch;
       countryExplanation = "Supplier is based in the buyer's requested country.";
-    } else if (opts.deliveryRegionText) {
-      const regionSet = shipBySupplier.get(s.id) || new Set();
-      const wanted = opts.deliveryRegionText.toLowerCase();
-      const hit = [...regionSet].some((r) => wanted.includes(r) || r.includes(wanted));
-      if (hit) {
-        countryPoints = weights.countryShippingMatch;
-        countryExplanation = "Supplier ships to the buyer's requested delivery region.";
-      } else if (regionSet.size > 0) {
-        countryExplanation = "Supplier's listed shipping regions do not match the requested delivery region.";
-      }
+    } else if (shipsToWantedRegion) {
+      countryPoints = weights.countryShippingMatch;
+      countryExplanation = "Supplier ships to the buyer's requested delivery region.";
+    } else if (opts.countryId || opts.deliveryRegionText) {
+      // A country and/or delivery region WAS given — this supplier just
+      // doesn't match it. Distinct from the "nothing specified" case below,
+      // which previously got shown here too (see PR discussion).
+      countryExplanation =
+        opts.deliveryRegionText && regionSet.size > 0
+          ? "Supplier's listed shipping regions do not match the requested delivery region."
+          : "Supplier is not based in the buyer's requested country and does not list a matching shipping region.";
+    } else {
+      countryExplanation = "No country or shipping region specified on the request.";
     }
     score += countryPoints;
     reasons.push({ factor: "Country / shipping match", weight: weights.countryShippingMatch, points: countryPoints, explanation: countryExplanation });
