@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BUYER_REQUEST_STATUSES } from "@/lib/constants";
+import { parseMatchReasons } from "@/lib/matchReasons";
 
 export default function BuyerRequestAdminPanel({
   requestId,
@@ -83,15 +84,33 @@ export default function BuyerRequestAdminPanel({
       <div className="card p-5">
         <p className="font-semibold text-charcoal-900">Matches ({matches.length})</p>
         <div className="mt-3 space-y-2">
-          {matches.map(({ match, supplier }) => (
-            <div key={match.id} className="flex items-center justify-between rounded-lg border border-charcoal-700/10 p-3">
-              <div>
-                <Link href={`/admin/suppliers/${supplier.id}`} className="font-medium text-charcoal-900 hover:underline">{supplier.businessName}</Link>
-                <p className="text-xs text-charcoal-500">Score: {match.score} · Source: {match.source}</p>
+          {matches.map(({ match, supplier }) => {
+            const reasons = parseMatchReasons(match.reasons);
+            return (
+              <div key={match.id} className="rounded-lg border border-charcoal-700/10 p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Link href={`/admin/suppliers/${supplier.id}`} className="font-medium text-charcoal-900 hover:underline">{supplier.businessName}</Link>
+                    <p className="text-xs text-charcoal-500">Score: {match.score} · Source: {match.source}</p>
+                  </div>
+                  <button disabled={busy} onClick={() => removeMatch(supplier.id)} className="btn-ghost text-red-700">Remove</button>
+                </div>
+                {reasons.length > 0 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer select-none text-xs text-charcoal-600 hover:underline">Why this match? ({reasons.length} factor{reasons.length === 1 ? "" : "s"})</summary>
+                    <ul className="mt-2 space-y-1 border-t border-charcoal-700/10 pt-2">
+                      {reasons.map((r, i) => (
+                        <li key={i} className="text-xs text-charcoal-600">
+                          <span className="font-medium text-charcoal-800">{r.factor}</span>
+                          <span className="text-charcoal-400"> ({r.points}/{r.weight} pts)</span> — {r.explanation}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </div>
-              <button disabled={busy} onClick={() => removeMatch(supplier.id)} className="btn-ghost text-red-700">Remove</button>
-            </div>
-          ))}
+            );
+          })}
           {matches.length === 0 && <p className="text-sm text-charcoal-500">No matches yet.</p>}
         </div>
         <div className="mt-4 flex gap-2">
