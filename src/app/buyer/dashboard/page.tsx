@@ -5,6 +5,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import StatusBadge from "@/components/StatusBadge";
 import { BUYER_REQUEST_STATUSES } from "@/lib/constants";
+import { parseMatchReasons } from "@/lib/matchReasons";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Buyer dashboard" };
@@ -66,12 +67,27 @@ export default async function BuyerDashboardPage() {
                   <p className="mt-1 text-sm text-charcoal-500">No matches yet.</p>
                 ) : (
                   <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {(matchesByRequest.get(request.id) || []).map(({ match, supplier }) => (
-                      <Link key={match.id} href={`/suppliers/${supplier.slug}`} className="flex items-center justify-between rounded-lg border border-charcoal-700/10 px-3 py-2 text-sm hover:bg-cream-100">
-                        <span>{supplier.businessName}</span>
-                        <StatusBadge status={supplier.status} />
-                      </Link>
-                    ))}
+                    {(matchesByRequest.get(request.id) || []).map(({ match, supplier }) => {
+                      const reasons = parseMatchReasons(match.reasons);
+                      return (
+                        <div key={match.id} className="rounded-lg border border-charcoal-700/10 px-3 py-2 text-sm hover:bg-cream-100">
+                          <Link href={`/suppliers/${supplier.slug}`} className="flex items-center justify-between">
+                            <span>{supplier.businessName}</span>
+                            <StatusBadge status={supplier.status} />
+                          </Link>
+                          {reasons.length > 0 && (
+                            <details className="mt-1">
+                              <summary className="cursor-pointer select-none text-xs text-charcoal-500 hover:underline">Why this match?</summary>
+                              <ul className="mt-1 space-y-0.5 text-xs text-charcoal-600">
+                                {reasons.map((r, i) => (
+                                  <li key={i}>{r.explanation}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
