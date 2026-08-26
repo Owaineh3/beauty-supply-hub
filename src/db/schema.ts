@@ -1,8 +1,9 @@
 // BeautySupply Hub — Drizzle ORM schema (SQLite)
 //
 // SQLite is the default datastore: free, zero-setup, file-based, and
-// sufficient for the MVP's traffic. To move to Postgres later (e.g. a free
-// Supabase/Neon/Railway tier), swap `drizzle-orm/better-sqlite3` for
+// sufficient for the MVP's traffic (via @libsql/client, which ships prebuilt
+// native binaries so it needs no build toolchain). To move to Postgres later
+// (e.g. a free Supabase/Neon/Railway tier), swap `drizzle-orm/libsql` for
 // `drizzle-orm/node-postgres` in src/db/client.ts, change the column
 // helpers below from sqlite-core to pg-core, and run `drizzle-kit generate`
 // again. Status/role/type fields are plain TEXT columns validated by
