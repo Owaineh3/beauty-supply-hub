@@ -15,13 +15,9 @@ import { db } from "@/db/client";
 import { settings, suppliers, supplierCategories, supplierShippingRegions, countries, regions } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { DEFAULT_MATCHING_WEIGHTS, PUBLIC_SUPPLIER_STATUSES, VERIFIED_SUPPLIER_STATUSES } from "@/lib/constants";
+import type { MatchReason } from "@/lib/matchReasons";
 
-export type MatchReason = {
-  factor: string;
-  weight: number;
-  points: number;
-  explanation: string;
-};
+export type { MatchReason };
 
 export type MatchResult = {
   supplierId: string;
