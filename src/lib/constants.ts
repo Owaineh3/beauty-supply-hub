@@ -98,6 +98,9 @@ export const BUYER_REQUEST_STATUSES = [
   "new",
   "matching",
   "sent_to_suppliers",
+  // Set when we chase the buyer. Distinct from "responses_received", which
+  // must only mean a supplier actually replied.
+  "followed_up",
   "responses_received",
   "buyer_contacted",
   "completed",

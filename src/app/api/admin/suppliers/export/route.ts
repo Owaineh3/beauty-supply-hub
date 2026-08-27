@@ -3,8 +3,13 @@ import { suppliers } from "@/db/schema";
 import { requireRole } from "@/lib/session";
 
 function csvEscape(v: unknown): string {
-  const s = v == null ? "" : String(v);
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  let s = v == null ? "" : String(v);
+  // Formula injection: Excel and Sheets evaluate a leading =, +, -, @, tab or
+  // CR even inside a quoted field. Supplier business names are attacker-
+  // controlled via self-service submission, so an exported cell could run
+  // =HYPERLINK(...) against the admin who opens the file.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
 

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+        env:
+          # Build-time only. The runtime config guard in src/lib/env.ts is
+          # skipped during phase-production-build, so no real secrets are
+          # needed to compile.
+          SESSION_SECRET: build-only-placeholder-value-not-used-at-runtime
+          DATABASE_URL: "file:./data/ci.db"

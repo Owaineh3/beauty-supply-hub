@@ -10,7 +10,7 @@
 // feature works fully either way.
 
 import { db } from "@/db/client";
-import { suppliers, categories, countries, contentPages, buyerRequests } from "@/db/schema";
+import { suppliers, categories, countries, contentPages, buyerRequests, supplierCategories } from "@/db/schema";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { PUBLIC_SUPPLIER_STATUSES, VERIFIED_SUPPLIER_STATUSES } from "@/lib/constants";
 import { slugify } from "@/lib/queries/suppliers";
@@ -59,14 +59,18 @@ export async function generateCategoryPageDraft(categoryId: string) {
   const [category] = await db.select().from(categories).where(eq(categories.id, categoryId)).limit(1);
   if (!category) throw new Error("Category not found");
 
+  // This previously selected EVERY public supplier with no category filter,
+  // then stated the total as the count "in {category}". A directory of 180
+  // suppliers with 4 hair-oil listings published a page claiming 180 hair-oil
+  // suppliers — and the "lowest MOQ in this category" figure came from an
+  // unrelated listing. Both are factual claims on a public SEO page, so they
+  // have to be a real join.
   const supplierRows = await db
     .select({ businessName: suppliers.businessName, minOrderQuantity: suppliers.minOrderQuantity, status: suppliers.status })
     .from(suppliers)
-    .where(and(inArray(suppliers.status, PUBLIC_SUPPLIER_STATUSES)))
-    .limit(200);
+    .innerJoin(supplierCategories, eq(supplierCategories.supplierId, suppliers.id))
+    .where(and(inArray(suppliers.status, PUBLIC_SUPPLIER_STATUSES), eq(supplierCategories.categoryId, categoryId)));
 
-  // Rough filter (category linkage requires a join; kept simple here since
-  // this is a draft-generation helper, not the search path).
   const count = supplierRows.length;
   const verifiedCount = supplierRows.filter((s) => VERIFIED_SUPPLIER_STATUSES.includes(s.status as any)).length;
   const lowestMoq = supplierRows.filter((s) => s.minOrderQuantity != null).sort((a, b) => (a.minOrderQuantity! - b.minOrderQuantity!))[0]?.minOrderQuantity;
@@ -160,7 +164,13 @@ export async function generateWeeklyNewsletterDraft() {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
   const [newSuppliers, recentlyVerified, featured, unmatched] = await Promise.all([
-    db.select().from(suppliers).where(gte(suppliers.createdAt, sevenDaysAgo)).limit(10),
+    db
+      .select()
+      .from(suppliers)
+      // Was unfiltered, so draft/suspended/archived businesses were named by
+      // name in a page an admin can publish with one click.
+      .where(and(inArray(suppliers.status, PUBLIC_SUPPLIER_STATUSES), gte(suppliers.createdAt, sevenDaysAgo)))
+      .limit(10),
     db.select().from(suppliers).where(and(inArray(suppliers.status, VERIFIED_SUPPLIER_STATUSES), gte(suppliers.updatedAt, sevenDaysAgo))).limit(10),
     db.select().from(suppliers).where(eq(suppliers.isFeatured, true)).limit(5),
     db.select({ c: sql<number>`count(*)` }).from(buyerRequests).where(eq(buyerRequests.status, "no_match")),
@@ -186,13 +196,15 @@ export async function generateWeeklyNewsletterDraft() {
   }
   lines.push(`Looking to launch a beauty brand? Submit a sourcing request and we'll match you with relevant suppliers: /sourcing-request`);
   lines.push(`Have a supplier to list? It's free: /supplier/onboarding`);
-  if ((unmatched[0]?.c ?? 0) > 0) {
-    lines.push("");
-    lines.push(`Internal note: ${unmatched[0].c} buyer request(s) currently have no match — consider running research for those categories.`);
-  }
-
   let body = lines.join("\n");
-  body = await maybeAiPolish(body, `Rewrite this as a friendly, concise weekly email newsletter for beauty-brand founders. Keep it factual and keep the internal note as-is at the end, clearly marked as internal.`);
+  body = await maybeAiPolish(body, `Rewrite this as a friendly, concise weekly email newsletter for beauty-brand founders. Keep it factual.`);
+
+  // Operational metrics belong in the admin's review notes, NOT in the body
+  // of a page that is one click away from being published publicly.
+  const internalNote =
+    (unmatched[0]?.c ?? 0) > 0
+      ? `${unmatched[0].c} buyer request(s) currently have no match — consider running research for those categories.`
+      : null;
 
   const slug = await uniqueContentSlug(`newsletter-${new Date().toISOString().slice(0, 10)}`);
   const [page] = await db
@@ -204,6 +216,8 @@ export async function generateWeeklyNewsletterDraft() {
       body,
       generatedFromDataAt: new Date(),
       status: "draft",
+      // Kept out of `body` so it can never be published to the public page.
+      internalNote,
     })
     .returning();
   return page;

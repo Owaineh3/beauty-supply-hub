@@ -53,6 +53,10 @@ async function main() {
   const ae = await upsertCountry("United Arab Emirates", "AE", middleEast.id);
   const inCountry = await upsertCountry("India", "IN", asia.id);
   const cn = await upsertCountry("China", "CN", asia.id);
+  // Added for the real-supplier dataset (scripts/seed-real-suppliers.ts).
+  await upsertCountry("Latvia", "LV", europe.id);
+  await upsertCountry("Poland", "PL", europe.id);
+  await upsertCountry("South Korea", "KR", asia.id);
 
   console.log("Seeding categories...");
   const skincare = await upsertCategory("Skincare", "skincare", "Private-label and white-label skincare manufacturing.", 1);
@@ -70,17 +74,43 @@ async function main() {
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@example.com").toLowerCase();
   const [existingAdmin] = await db.select().from(users).where(eq(users.email, adminEmail)).limit(1);
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash("ChangeMe123!", 10);
+    // The password is taken from ADMIN_PASSWORD, or generated randomly and
+    // printed once. It is deliberately NOT a hardcoded constant: the previous
+    // fixed "ChangeMe123!" combined with the default admin@example.com meant
+    // every deployment shipped with publicly known admin credentials.
+    const supplied = process.env.ADMIN_PASSWORD;
+    if (supplied && supplied.length < 12) {
+      throw new Error("ADMIN_PASSWORD must be at least 12 characters.");
+    }
+    const password = supplied || crypto.randomBytes(18).toString("base64url");
+    const passwordHash = await bcrypt.hash(password, 12);
     await db.insert(users).values({
       name: "Admin",
       email: adminEmail,
       passwordHash,
       role: "admin",
-      referralCode: `ADMIN${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
+      referralCode: `ADMIN${crypto.randomBytes(4).toString("hex").toUpperCase()}`,
     });
-    console.log(`Created admin user ${adminEmail} with temporary password ChangeMe123! — change it after first login.`);
+    if (supplied) {
+      console.log(`Created admin user ${adminEmail} with the password from ADMIN_PASSWORD.`);
+    } else {
+      console.log("\n" + "=".repeat(72));
+      console.log(`  Admin account created: ${adminEmail}`);
+      console.log(`  Generated password:    ${password}`);
+      console.log("  This is shown ONCE. Store it in a password manager now.");
+      console.log("  Change it after first login at /account/password.");
+      console.log("=".repeat(72) + "\n");
+    }
   } else if (existingAdmin.role !== "admin") {
-    await db.update(users).set({ role: "admin" }).where(eq(users.id, existingAdmin.id));
+    // Do NOT silently promote. An attacker who registers the (guessable)
+    // ADMIN_EMAIL address before the operator runs the seed would otherwise
+    // be handed admin, keeping the password they chose.
+    console.warn(
+      `\n  WARNING: an account already exists for ${adminEmail} with role "${existingAdmin.role}".\n` +
+        `  It was NOT promoted to admin, because the seed cannot tell whether you created it.\n` +
+        `  If it is yours, promote it deliberately:\n` +
+        `    npm run db:studio   (or)   UPDATE users SET role='admin' WHERE email='${adminEmail}';\n`
+    );
   }
 
   console.log("Seeding demo suppliers (clearly flagged isDemo: true)...");

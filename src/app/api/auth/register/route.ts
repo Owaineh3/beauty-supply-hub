@@ -10,11 +10,19 @@ import { buyerWelcomeEmail } from "@/lib/email/templates";
 import crypto from "crypto";
 
 const schema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  password: z.string().min(8),
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email().max(254),
+  // Raised from 8 and given a composition rule. bcryptjs at cost 12 is the
+  // matching change in the hashing call below.
+  password: z
+    .string()
+    .min(12, "Use at least 12 characters")
+    .max(200)
+    .refine((v) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /[0-9]/.test(v), {
+      message: "Use a mix of upper case, lower case and numbers",
+    }),
   role: z.enum(["buyer", "supplier"]),
-  referredByCode: z.string().optional(),
+  referredByCode: z.string().max(64).optional(),
 });
 
 function generateReferralCode(name: string) {
@@ -33,7 +41,7 @@ export async function POST(req: Request) {
   const [existing] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing) return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
 
-  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   const referralCode = generateReferralCode(parsed.data.name);
 
   const [user] = await db

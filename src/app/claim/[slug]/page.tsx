@@ -6,7 +6,9 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Claim your listing" };
 
 export default async function ClaimSupplierPage({ params }: { params: { slug: string } }) {
-  const data = await getSupplierBySlug(params.slug);
+  // Claimable listings include public_source entries that are not yet
+  // in a public browse status, so this path opts in deliberately.
+  const data = await getSupplierBySlug(params.slug, { includeNonPublic: true });
   if (!data) notFound();
 
   return (

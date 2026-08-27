@@ -10,6 +10,8 @@
 // research_queue_items with status "researched"/"needs_review" and an admin
 // must approve it (see /admin/research) before it becomes a real supplier.
 
+import { assertSafeFetchTarget } from "@/lib/safeUrl";
+
 export type ExtractedSupplierDraft = {
   businessName?: string;
   country?: string;
@@ -44,13 +46,18 @@ export type ResearchResult = {
   usedAi: boolean;
 };
 
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MB is far more than any supplier landing page
+const MAX_REDIRECTS = 3;
+
 const USER_AGENT = "BeautySupplyHubResearchBot/0.1 (+admin-initiated, single-page fetch, contact via site)";
 
 async function isAllowedByRobots(targetUrl: string): Promise<{ allowed: boolean; reason?: string }> {
   try {
     const u = new URL(targetUrl);
     const robotsUrl = `${u.protocol}//${u.host}/robots.txt`;
-    const res = await fetch(robotsUrl, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(8000) });
+    // Validate before fetching: robots.txt is an attacker-directed request too.
+    await assertSafeFetchTarget(robotsUrl);
+    const res = await safeFetch(robotsUrl, 8000);
     if (!res.ok) return { allowed: true }; // no robots.txt or unreachable -> proceed conservatively
     const text = await res.text();
     const lines = text.split("\n").map((l) => l.trim());
@@ -95,22 +102,75 @@ function extractSocialLinks(html: string): string[] {
   return Array.from(new Set(links)).slice(0, 6);
 }
 
+/**
+ * SSRF-hardened fetch. Every hop (including redirects) is re-validated
+ * against assertSafeFetchTarget, redirects are followed manually rather than
+ * by undici, and the response body is size-capped while streaming so a huge
+ * or endless response cannot exhaust memory.
+ */
+async function safeFetch(targetUrl: string, timeoutMs: number): Promise<Response> {
+  let current = targetUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    // Throws if the target is non-public, a blocked scheme/port, or resolves internally.
+    await assertSafeFetchTarget(current);
+    const res = await fetch(current, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+      redirect: "manual", // critical: undici must not follow a redirect past our check
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) return res;
+      current = new URL(location, current).toString();
+      continue;
+    }
+    return res;
+  }
+  throw new Error(`Too many redirects (>${MAX_REDIRECTS})`);
+}
+
+/** Reads a response body up to a hard byte cap, aborting past it. */
+async function readCapped(res: Response): Promise<string> {
+  const declared = Number(res.headers.get("content-length") || 0);
+  if (declared > MAX_RESPONSE_BYTES) {
+    throw new Error(`Response too large (${declared} bytes)`);
+  }
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error(`Response exceeded ${MAX_RESPONSE_BYTES} bytes`);
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 export async function fetchPublicPage(targetUrl: string): Promise<{ ok: boolean; error?: string; html?: string; text?: string }> {
+  // Validate up front so an obviously bad target fails before any network call.
+  try {
+    await assertSafeFetchTarget(targetUrl);
+  } catch (err: any) {
+    return { ok: false, error: err?.message || "Blocked URL" };
+  }
   const robots = await isAllowedByRobots(targetUrl);
   if (!robots.allowed) {
     return { ok: false, error: `Blocked by robots.txt: ${robots.reason}` };
   }
   try {
-    const res = await fetch(targetUrl, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(15000),
-    });
+    const res = await safeFetch(targetUrl, 15000);
     if (!res.ok) return { ok: false, error: `Fetch failed with HTTP ${res.status}` };
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("text/html") && !contentType.includes("text")) {
       return { ok: false, error: `Unsupported content type: ${contentType}` };
     }
-    const html = await res.text();
+    const html = await readCapped(res);
     return { ok: true, html, text: htmlToText(html) };
   } catch (err: any) {
     return { ok: false, error: err?.message || "Unknown fetch error" };

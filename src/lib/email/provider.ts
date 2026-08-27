@@ -22,7 +22,13 @@ export type EmailMessage = {
 };
 
 export type SendResult = {
+  /** The call completed without error. TRUE for console-mode logging too. */
   ok: boolean;
+  /**
+   * The message actually reached a mail provider. FALSE in console mode.
+   * Persist "we contacted this person" state on `delivered`, never on `ok`.
+   */
+  delivered: boolean;
   provider: "console" | "resend";
   suppressed?: boolean;
   error?: string;
@@ -47,7 +53,7 @@ export async function addToSuppressionList(email: string, reason: string) {
 export async function sendEmail(message: EmailMessage): Promise<SendResult> {
   const suppressed = await isSuppressed(message.to);
   if (suppressed) {
-    return { ok: false, provider: "console", suppressed: true, error: "Recipient is on the suppression list" };
+    return { ok: false, delivered: false, provider: "console", suppressed: true, error: "Recipient is on the suppression list" };
   }
 
   const apiKey = process.env.EMAIL_API_KEY;
@@ -56,11 +62,26 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult> {
   if (!apiKey) {
     // Dev / no-provider-configured fallback: log to console so the flow is
     // fully exercisable without a paid service.
-    // eslint-disable-next-line no-console
-    console.log(
-      `\n[email:console] to=${message.to} tag=${message.tag || "-"}\nsubject: ${message.subject}\n${message.text || stripHtml(message.html)}\n`
-    );
-    return { ok: true, provider: "console" };
+    //
+    // IMPORTANT: `delivered: false` is what distinguishes this from a real
+    // send. Callers that persist state on the strength of a send (marking an
+    // outreach contact "invited", advancing a follow-up step, flagging a
+    // buyer request as answered) MUST check `delivered`, not `ok` — otherwise
+    // a production deploy with no EMAIL_API_KEY reports hundreds of
+    // invitations sent while nothing left the building.
+    if (process.env.NODE_ENV === "production") {
+      // Never dump recipient addresses and message bodies into a production
+      // log stream, which is retained outside the app's own controls.
+      console.warn(
+        `[email:console] EMAIL_API_KEY is not set — an email to a recipient was NOT sent (tag=${message.tag || "-"}).`
+      );
+    } else {
+      // eslint-disable-next-line no-console
+      console.log(
+        `\n[email:console] to=${message.to} tag=${message.tag || "-"}\nsubject: ${message.subject}\n${message.text || stripHtml(message.html)}\n`
+      );
+    }
+    return { ok: true, delivered: false, provider: "console" };
   }
 
   try {
@@ -80,11 +101,11 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult> {
     });
     if (!res.ok) {
       const body = await res.text();
-      return { ok: false, provider: "resend", error: `Resend API error ${res.status}: ${body}` };
+      return { ok: false, delivered: false, provider: "resend", error: `Resend API error ${res.status}: ${body}` };
     }
-    return { ok: true, provider: "resend" };
+    return { ok: true, delivered: true, provider: "resend" };
   } catch (err: any) {
-    return { ok: false, provider: "resend", error: err?.message || "Unknown email send error" };
+    return { ok: false, delivered: false, provider: "resend", error: err?.message || "Unknown email send error" };
   }
 }
 

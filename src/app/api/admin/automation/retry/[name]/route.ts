@@ -11,7 +11,9 @@ export async function POST(req: Request, { params }: { params: { name: string } 
   const fn = JOB_REGISTRY[name];
   if (!fn) return NextResponse.json({ error: "Unknown job" }, { status: 404 });
 
-  const result = await runJob(name, fn);
+  // force: an admin clicking Retry is a deliberate decision and bypasses the
+  // automatic consecutive-failure cap.
+  const result = await runJob(name, fn, { force: true });
   await logAudit({ actorUserId: admin.id, action: "job.retry", entityType: "automation_job", entityId: name, meta: result });
 
   return NextResponse.json(result);

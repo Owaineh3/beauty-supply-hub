@@ -13,14 +13,49 @@ export type JobName = (typeof AUTOMATION_JOB_NAMES)[number];
 export type JobResult = { summary: string; payload?: Record<string, unknown> };
 export type JobFn = () => Promise<JobResult>;
 
-export async function runJob(name: JobName, fn: JobFn) {
-  const [prevFailure] = await db
+// A job stuck in "running" for longer than this is assumed dead (the process
+// was killed mid-run) and no longer blocks a new attempt.
+const STALE_RUNNING_MS = 30 * 60_000;
+
+// After this many consecutive failures a job stops auto-retrying. Without a
+// cap, a deterministically failing job retried on every tick forever.
+export const MAX_RETRIES = 5;
+
+export async function runJob(name: JobName, fn: JobFn, opts?: { force?: boolean }) {
+  const [prev] = await db
     .select()
     .from(automationJobs)
     .where(eq(automationJobs.name, name))
     .orderBy(desc(automationJobs.createdAt))
     .limit(1);
-  const retryCount = prevFailure && prevFailure.status === "failed" ? prevFailure.retryCount + 1 : 0;
+
+  // Concurrency guard. Three independent triggers exist (the cron endpoint,
+  // the CLI runner, and the admin retry button) and none of them checked
+  // whether the job was already in flight — so a cron tick overlapping a
+  // manual retry sent every outreach email twice while advancing the step
+  // counter once.
+  if (prev && prev.status === "running") {
+    const startedAt = prev.startedAt ? new Date(prev.startedAt).getTime() : 0;
+    if (Date.now() - startedAt < STALE_RUNNING_MS) {
+      return { ok: false, skipped: true, summary: `"${name}" is already running — skipped this trigger.` };
+    }
+    await db
+      .update(automationJobs)
+      .set({ status: "failed", finishedAt: new Date(), errorMessage: "Abandoned: still running after timeout" })
+      .where(eq(automationJobs.id, prev.id));
+  }
+
+  const retryCount = prev && prev.status === "failed" ? prev.retryCount + 1 : 0;
+
+  // `force` is set by the admin "Retry" button, which is a deliberate human
+  // decision and should not be blocked by the automatic cap.
+  if (!opts?.force && retryCount >= MAX_RETRIES) {
+    return {
+      ok: false,
+      skipped: true,
+      summary: `"${name}" has failed ${retryCount} times in a row and will not auto-retry. Fix the cause and retry it manually from /admin/automation.`,
+    };
+  }
 
   const [job] = await db
     .insert(automationJobs)

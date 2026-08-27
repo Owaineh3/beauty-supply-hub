@@ -6,8 +6,10 @@ import { checkRateLimit, rateLimitKeyFromRequest } from "@/lib/rateLimit";
 import { z } from "zod";
 
 const schema = z.object({
-  email: z.string().email(),
-  source: z.string().optional(),
+  // Capped: with no .max() a single unauthenticated POST could store a
+  // multi-megabyte "email" and fill the disk.
+  email: z.string().trim().toLowerCase().email().max(254),
+  source: z.string().max(120).optional(),
 });
 
 export async function POST(req: Request) {

@@ -10,6 +10,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { sendEmail, isSuppressed } from "@/lib/email/provider";
 import { supplierInvitationEmail } from "@/lib/email/templates";
 import { slugify } from "@/lib/queries/suppliers";
+import { unsubscribeUrl } from "@/lib/unsubscribeToken";
 
 export type CsvRow = {
   businessName?: string;
@@ -148,31 +149,39 @@ export async function importOutreachCsv(csvText: string, campaignName: string) {
     }
 
     const claimSlug = slugify(row.businessName || email);
+    const appBase = process.env.PUBLIC_APP_URL || "";
     const { subject, html } = supplierInvitationEmail({
       businessName: row.businessName || "there",
       category: row.category || "beauty products",
-      claimUrl: `${process.env.PUBLIC_APP_URL || ""}/claim?q=${encodeURIComponent(row.businessName || "")}`,
+      claimUrl: `${appBase}/claim?q=${encodeURIComponent(row.businessName || "")}`,
+      unsubscribeUrl: unsubscribeUrl(email, appBase),
+      sourceUrl: row.sourceUrl || null,
     });
 
     const result = await sendEmail({ to: email, subject, html, tag: "supplier_outreach_invite" });
 
+    // `delivered`, not `ok`: in console mode (no EMAIL_API_KEY) `ok` is true
+    // while nothing was sent. Marking contacts "invited" on `ok` meant a
+    // production deploy without a mail key reported hundreds of invitations
+    // sent, started follow-up sequences, and drove the admin dashboard's
+    // "Outreach sent" metric — all from console logs.
     await db
       .update(campaignContacts)
       .set({
-        status: result.ok ? "invited" : "queued",
-        currentStep: result.ok ? 1 : 0,
-        nextSendAt: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000), // first follow-up in 4 days
+        status: result.delivered ? "invited" : "queued",
+        currentStep: result.delivered ? 1 : 0,
+        nextSendAt: result.delivered ? new Date(Date.now() + 4 * 24 * 60 * 60 * 1000) : null,
       })
       .where(eq(campaignContacts.id, contact.id));
 
     await db.insert(campaignEvents).values({
       campaignId: campaign.id,
       contactId: contact.id,
-      type: result.ok ? "sent" : "note",
-      meta: JSON.stringify(result.ok ? { step: "invite" } : { error: result.error }),
+      type: result.delivered ? "sent" : "note",
+      meta: JSON.stringify(result.delivered ? { step: "invite" } : { error: result.error || "not delivered (no email provider configured)" }),
     });
 
-    if (result.ok) sent++;
+    if (result.delivered) sent++;
   }
 
   return { campaignId: campaign.id, totalRows: rows.length, imported, duplicates, suppressed, sent };

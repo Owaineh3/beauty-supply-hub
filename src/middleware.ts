@@ -24,7 +24,7 @@ export default withAuth(
       // decide" — actual authorization happens there so we can redirect to
       // a specific callbackUrl rather than a generic 401.
       authorized: ({ token, req }) => {
-        const protectedPaths = ["/admin", "/supplier/dashboard", "/buyer/dashboard"];
+        const protectedPaths = ["/admin", "/supplier/dashboard", "/supplier/onboarding", "/buyer/dashboard", "/account"];
         const isProtected = protectedPaths.some((p) => req.nextUrl.pathname.startsWith(p));
         if (!isProtected) return true;
         return !!token;
@@ -37,5 +37,5 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/admin/:path*", "/supplier/dashboard/:path*", "/buyer/dashboard/:path*"],
+  matcher: ["/admin/:path*", "/supplier/dashboard/:path*", "/supplier/onboarding", "/buyer/dashboard/:path*", "/account/:path*"],
 };

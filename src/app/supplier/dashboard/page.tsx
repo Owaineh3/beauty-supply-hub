@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/session";
 import { db } from "@/db/client";
-import { suppliers, matches, buyerRequests } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { suppliers, matches, buyerRequests, supplierCategories, supplierShippingRegions } from "@/db/schema";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import StatusBadge from "@/components/StatusBadge";
 import { scoreCompleteness } from "@/lib/completeness";
@@ -13,6 +13,27 @@ export default async function SupplierDashboardPage() {
   const user = await requireRole(["supplier", "admin"]);
 
   const mySuppliers = await db.select().from(suppliers).where(eq(suppliers.ownerUserId, user.id)).orderBy(desc(suppliers.createdAt));
+
+  // Counts for the completeness hint. Without these the panel permanently
+  // told every supplier they were missing "at least one product category"
+  // and "at least one shipping region", even when both were set.
+  const supplierIds = mySuppliers.map((s) => s.id);
+  const [catRows, regionRows] = supplierIds.length
+    ? await Promise.all([
+        db
+          .select({ supplierId: supplierCategories.supplierId, c: sql<number>`count(*)` })
+          .from(supplierCategories)
+          .where(inArray(supplierCategories.supplierId, supplierIds))
+          .groupBy(supplierCategories.supplierId),
+        db
+          .select({ supplierId: supplierShippingRegions.supplierId, c: sql<number>`count(*)` })
+          .from(supplierShippingRegions)
+          .where(inArray(supplierShippingRegions.supplierId, supplierIds))
+          .groupBy(supplierShippingRegions.supplierId),
+      ])
+    : [[], []];
+  const catCount = new Map(catRows.map((r) => [r.supplierId, Number(r.c)]));
+  const regionCount = new Map(regionRows.map((r) => [r.supplierId, Number(r.c)]));
 
   return (
     <div className="container-page py-10">
@@ -27,6 +48,8 @@ export default async function SupplierDashboardPage() {
         <div className="mt-6 space-y-5">
           {mySuppliers.map((s) => {
             const { missing } = scoreCompleteness({
+              categoryCount: catCount.get(s.id) ?? 0,
+              shippingRegionCount: regionCount.get(s.id) ?? 0,
               businessName: s.businessName,
               description: s.description,
               logoUrl: s.logoUrl,

@@ -1,0 +1,21 @@
+name: Scheduled automation
+
+# The app has no long-lived cron process (it is built to deploy serverless),
+# so an external scheduler drives /api/cron/run. Set APP_URL and CRON_SECRET
+# as repository secrets. Without CRON_SECRET the endpoint refuses every
+# request — it does not default open.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-jobs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger automation jobs
+        run: |
+          curl -fsS -X POST "${{ secrets.APP_URL }}/api/cron/run" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            --max-time 300

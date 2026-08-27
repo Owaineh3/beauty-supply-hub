@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "jobs:run": "tsx scripts/run-jobs.ts"
+    "jobs:run": "tsx scripts/run-jobs.ts",
+    "db:seed:real": "tsx scripts/seed-real-suppliers.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

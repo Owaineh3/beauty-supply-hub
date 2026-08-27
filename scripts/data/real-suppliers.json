@@ -1,0 +1,481 @@
+[
+  {
+    "businessName": "RainShadow Labs",
+    "website": "https://www.rainshadowlabs.com",
+    "description": "Oregon-based contract manufacturer offering stock and custom-formulated skincare, haircare and body care under the buyer's own brand.",
+    "countryCode": "US",
+    "cityRegion": "St. Helens, Oregon",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 10,
+    "minOrderUnit": "gallons",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Production typically takes 8 weeks",
+    "businessEmail": "info@rainshadowlabs.com",
+    "sourceUrl": "https://www.rainshadowlabs.com/pages/private-label",
+    "moqQuote": "Stock formulations require a 10-gallon minimum. For custom formulations, a 25-gallon minimum ensures a fully tailored product for your brand.",
+    "shippingRegions": [
+      "North America"
+    ]
+  },
+  {
+    "businessName": "Selfnamed",
+    "website": "https://selfnamed.com",
+    "description": "Private label beauty producer with facilities in the US and Europe, selling ready formulations with buyer-designed labels and no order minimum.",
+    "countryCode": "US",
+    "cityRegion": "Charlotte, North Carolina",
+    "supplierType": "private_label",
+    "minOrderQuantity": 1,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "cosmetics",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Ships to 30+ countries in as little as 3 days from facilities in the US and Europe.",
+    "businessEmail": "support@selfnamed.com",
+    "sourceUrl": "https://selfnamed.com/",
+    "moqQuote": "No minimums – order one beauty product or thousands. It's up to you!",
+    "shippingRegions": [
+      "North America",
+      "Europe",
+      "Global"
+    ]
+  },
+  {
+    "businessName": "Envii Labs",
+    "website": "https://www.enviilabs.com",
+    "description": "Texas manufacturer of private label and custom-formulated haircare, men's grooming and skincare, sold in small per-product batches.",
+    "countryCode": "US",
+    "cityRegion": "Spring, Texas",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 60,
+    "minOrderUnit": "units",
+    "categories": [
+      "haircare",
+      "skincare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "2-3 weeks for most orders; 5-8 business days for trial kits.",
+    "businessEmail": null,
+    "sourceUrl": "https://www.enviilabs.com/",
+    "moqQuote": "MOQ: 60 units OR 1 gallon PER product.",
+    "shippingRegions": [
+      "North America"
+    ]
+  },
+  {
+    "businessName": "4EverAlive Labs",
+    "website": "https://www.4everalive.com",
+    "description": "South Florida lab producing private label and white label skincare, bath and body, haircare and men's grooming, with in-house filling and labelling.",
+    "countryCode": "US",
+    "cityRegion": "South Florida",
+    "supplierType": "private_label",
+    "minOrderQuantity": 50,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Standard production and fulfilment runs on a 2-4 week turnaround from order confirmation.",
+    "businessEmail": "contactus@4everalive.com",
+    "sourceUrl": "https://www.4everalive.com/pages/private-label",
+    "moqQuote": "Private label orders start from as few as 50 units per formula.",
+    "shippingRegions": [
+      "North America"
+    ]
+  },
+  {
+    "businessName": "Private Label Labs, LLC",
+    "website": "https://privlabellabs.com",
+    "description": "Michigan contract manufacturer producing skincare, haircare and body care for third-party brands, with tiered pricing by order volume.",
+    "countryCode": "US",
+    "cityRegion": "Wixom, Michigan",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 500,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "cosmetics",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "4-8 weeks on average",
+    "businessEmail": null,
+    "sourceUrl": "https://privlabellabs.com/",
+    "moqQuote": "Starting at 500 units",
+    "shippingRegions": [
+      "North America"
+    ]
+  },
+  {
+    "businessName": "Blanka",
+    "website": "https://blankabrand.com",
+    "description": "Vancouver-based white label beauty supplier offering branded makeup, skincare and haircare via dropshipping or wholesale, plus a custom formulation service.",
+    "countryCode": "CA",
+    "cityRegion": "Vancouver, British Columbia",
+    "supplierType": "white_label",
+    "minOrderQuantity": 1,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "cosmetics",
+      "makeup",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Dropshipping same day; wholesale 2-3 weeks; custom formulation 3-6 months.",
+    "businessEmail": "hello@blankabrand.com",
+    "sourceUrl": "https://blankabrand.com/",
+    "moqQuote": "Blanka has zero MOQs for dropshipping and wholesale — you can sell or order one product at a time.",
+    "shippingRegions": [
+      "North America",
+      "Global"
+    ]
+  },
+  {
+    "businessName": "Cosmiko",
+    "website": "https://cosmiko.co.uk",
+    "description": "UK manufacturer of private label, white label and bespoke skincare, bath and haircare formulations for third-party brands.",
+    "countryCode": "GB",
+    "cityRegion": "Wetherby, West Yorkshire",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 250,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": null,
+    "businessEmail": "hello@cosmiko.co.uk",
+    "sourceUrl": "https://cosmiko.co.uk/",
+    "moqQuote": "sensible minimum quantities of 250 units per product",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "MB Professional Beauty Ltd",
+    "website": "https://mbprofessionalbeauty.co.uk",
+    "description": "English contract manufacturer filling and formulating cosmetics, skincare and personal care for brands, including regulatory and testing support.",
+    "countryCode": "GB",
+    "cityRegion": null,
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 500,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "cosmetics",
+      "beauty-packaging",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": null,
+    "leadTimeEstimate": null,
+    "businessEmail": null,
+    "sourceUrl": "https://mbprofessionalbeauty.co.uk/",
+    "moqQuote": "starting from 500 units, for our standard formulation products",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "Creative Cosmetics Limited",
+    "website": "https://www.creativecosmetics.com",
+    "description": "Ipswich-based ISO 9001 and ISO 22716 certified manufacturer of colour cosmetics and skincare produced under client brands.",
+    "countryCode": "GB",
+    "cityRegion": "Ipswich, Suffolk",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 1000,
+    "minOrderUnit": "units",
+    "categories": [
+      "cosmetics",
+      "makeup",
+      "skincare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Custom packaging lead times alone can run eight to twelve weeks; no overall production lead time published.",
+    "businessEmail": null,
+    "sourceUrl": "https://www.creativecosmetics.com/private-label-cosmetics-manufacturing-uk/",
+    "moqQuote": "Most private label projects start from 1,000 units per product or per shade",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "Issac Private Label",
+    "website": "https://www.issacprivatelabel.com",
+    "description": "London-based supplier of ready-to-label haircare and scalp care formulations, with custom development available.",
+    "countryCode": "GB",
+    "cityRegion": "London",
+    "supplierType": "private_label",
+    "minOrderQuantity": null,
+    "minOrderUnit": null,
+    "categories": [
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "as little as 6 weeks",
+    "businessEmail": "info@issacprivatelabel.com",
+    "sourceUrl": "https://www.issacprivatelabel.com/",
+    "moqQuote": null,
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "Cosmetic Lab Ltd.",
+    "website": "https://cosmeticlab.eu",
+    "description": "Latvian manufacturer producing private label, white label and custom-developed skincare, haircare, body care and oral care for European brands.",
+    "countryCode": "LV",
+    "cityRegion": "Riga, Latvia",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 500,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "White label first sample 1 week; custom OEM prototype 4-8 weeks; production 3-5 weeks after approval.",
+    "businessEmail": null,
+    "sourceUrl": "https://cosmeticlab.eu/private-label-cosmetics-manufacturer/",
+    "moqQuote": "The minimum order quantity is 500 units per SKU.",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "Clover Cosmetics",
+    "website": "https://privatelabelscosmetics.com",
+    "description": "Polish contract manufacturer with its own production plant, offering private label, white label and bespoke formulation of face, body and hair care.",
+    "countryCode": "PL",
+    "cityRegion": "Poland",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 1000,
+    "minOrderUnit": "pieces",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Custom formulations 3-6 months; ready-made white label as fast as 1 month.",
+    "businessEmail": "contact@privatelabelscosmetics.com",
+    "sourceUrl": "https://privatelabelscosmetics.com/",
+    "moqQuote": "from 1000 pieces for private label and white label",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "NISHA Manufacturing",
+    "website": "https://nishamanufacturing.com",
+    "description": "Polish GMP-certified contract manufacturer producing skincare, bodycare, haircare and makeup for premium and niche beauty brands.",
+    "countryCode": "PL",
+    "cityRegion": "Puszczykowo, Poland",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": null,
+    "minOrderUnit": null,
+    "categories": [
+      "skincare",
+      "haircare",
+      "cosmetics",
+      "makeup",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": null,
+    "leadTimeEstimate": null,
+    "businessEmail": "hello@nishamanufacturing.com",
+    "sourceUrl": "https://nishamanufacturing.com/en/",
+    "moqQuote": null,
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "Made By Nature Labs",
+    "website": "https://madebynaturelabs.com",
+    "description": "Supplier of EU-produced natural and organic private label skin, hair and body care from a catalogue of ready formulations, with custom development available.",
+    "countryCode": null,
+    "cityRegion": null,
+    "supplierType": "private_label",
+    "minOrderQuantity": 500,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Production typically takes 6-8 weeks, depending on the product and customisation level.",
+    "businessEmail": "sales@madebynaturelabs.com",
+    "sourceUrl": "https://madebynaturelabs.com/pages/private-label",
+    "moqQuote": "Our MOQs start at just 500 units per product.",
+    "shippingRegions": [
+      "Europe"
+    ]
+  },
+  {
+    "businessName": "CosKorea Group",
+    "website": "https://coskoreagroup.com",
+    "description": "Korean OEM/ODM cosmetics producer offering stock-formula and custom-developed skincare, body care and makeup under buyer brands.",
+    "countryCode": "KR",
+    "cityRegion": "South Korea",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 500,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "cosmetics",
+      "makeup",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": null,
+    "customFormulationAvailable": true,
+    "sampleAvailable": null,
+    "leadTimeEstimate": "OEM 30-45 days; ODM 60-120 days.",
+    "businessEmail": null,
+    "sourceUrl": "https://coskoreagroup.com/en/home/",
+    "moqQuote": "low MOQ from 500 units, 30-45 day production",
+    "shippingRegions": [
+      "Asia"
+    ]
+  },
+  {
+    "businessName": "KPrivateLabel",
+    "website": "https://www.kprivatelabel.com",
+    "description": "Seoul-based K-beauty OEM/ODM provider supplying ready-made and custom-developed skincare produced in Korea under client brands.",
+    "countryCode": "KR",
+    "cityRegion": "Gangnam-gu, Seoul, South Korea",
+    "supplierType": "private_label",
+    "minOrderQuantity": 1000,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Typical production lead time is 35-60 days after sample approval and final artwork confirmation.",
+    "businessEmail": null,
+    "sourceUrl": "https://www.kprivatelabel.com/",
+    "moqQuote": "Our MOQ depends on the product type and packaging. Some items may start from as low as 1,000 units",
+    "shippingRegions": [
+      "Asia"
+    ]
+  },
+  {
+    "businessName": "Unicare Cosmetics & Manufacturing L.L.C",
+    "website": "https://unicarecosmetics.com",
+    "description": "Dubai manufacturer producing private label skincare, haircare and body care, with in-house R&D for custom formulation.",
+    "countryCode": "AE",
+    "cityRegion": "Dubai",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": 3000,
+    "minOrderUnit": "units",
+    "categories": [
+      "skincare",
+      "haircare",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "Typical private label projects take 6 to 12 weeks for development, testing and packaging.",
+    "businessEmail": "contact@unicareakad.com",
+    "sourceUrl": "https://unicarecosmetics.com/private-label-unicare/",
+    "moqQuote": "Our private label MOQ starts at 3000 units per SKU.",
+    "shippingRegions": [
+      "Middle East"
+    ]
+  },
+  {
+    "businessName": "L'Origine FZC",
+    "website": "https://lorigine.me",
+    "description": "Sharjah free-zone manufacturer producing skincare, haircare, fragrance and personal care to client specifications, including formula development.",
+    "countryCode": "AE",
+    "cityRegion": "Sharjah (SAIF Zone)",
+    "supplierType": "manufacturer",
+    "minOrderQuantity": null,
+    "minOrderUnit": null,
+    "categories": [
+      "skincare",
+      "haircare",
+      "fragrances",
+      "custom-formulation"
+    ],
+    "privateLabelAvailable": true,
+    "whiteLabelAvailable": true,
+    "customFormulationAvailable": true,
+    "sampleAvailable": true,
+    "leadTimeEstimate": "A typical project runs 8-12 weeks from concept to delivery.",
+    "businessEmail": null,
+    "sourceUrl": "https://lorigine.me/",
+    "moqQuote": "We don't work off a single fixed MOQ — it depends on the formula and packaging.",
+    "shippingRegions": [
+      "Middle East"
+    ]
+  }
+]

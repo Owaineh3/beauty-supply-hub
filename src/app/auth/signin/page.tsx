@@ -23,7 +23,12 @@ export default function SignInPage() {
       setError("Invalid email or password.");
       return;
     }
-    router.push(params.get("callbackUrl") || "/");
+    // Only same-origin relative paths. Previously any absolute URL was
+    // accepted, so ?callbackUrl=https://evil.tld sent the user to an
+    // attacker's page immediately after a successful login.
+    const requested = params.get("callbackUrl") || "/";
+    const safeTarget = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+    router.push(safeTarget);
     router.refresh();
   }
 

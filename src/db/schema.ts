@@ -156,6 +156,15 @@ export const suppliers = sqliteTable("suppliers", {
   countryIdx: index("suppliers_country_idx").on(t.countryId),
   featuredIdx: index("suppliers_featured_idx").on(t.isFeatured),
   nameIdx: index("suppliers_name_idx").on(t.businessName),
+  // Added: these columns are used in WHERE / ORDER BY on the directory
+  // search, the supplier dashboard, and three scheduled jobs, and were
+  // previously unindexed (ownerUserId is an FK with no index).
+  ownerIdx: index("suppliers_owner_idx").on(t.ownerUserId),
+  updatedAtIdx: index("suppliers_updatedat_idx").on(t.updatedAt),
+  createdAtIdx: index("suppliers_createdat_idx").on(t.createdAt),
+  lastCheckedIdx: index("suppliers_lastchecked_idx").on(t.lastCheckedAt),
+  completenessIdx: index("suppliers_completeness_idx").on(t.profileCompleteness),
+  moqIdx: index("suppliers_moq_idx").on(t.minOrderQuantity),
 }));
 
 export const supplierCategories = sqliteTable("supplier_categories", {
@@ -262,6 +271,8 @@ export const buyerRequests = sqliteTable("buyer_requests", {
   statusIdx: index("buyer_requests_status_idx").on(t.status),
   categoryIdx: index("buyer_requests_category_idx").on(t.categoryId),
   countryIdx: index("buyer_requests_country_idx").on(t.countryId),
+  userIdx: index("buyer_requests_user_idx").on(t.userId),
+  createdAtIdx: index("buyer_requests_createdat_idx").on(t.createdAt),
 }));
 
 export const matches = sqliteTable("matches", {
@@ -371,6 +382,31 @@ export const featuredPlacements = sqliteTable("featured_placements", {
 }));
 
 // ---------------------------------------------------------------------------
+// Email dispatch log
+//
+// Idempotency ledger for anything that sends. Several scheduled jobs used to
+// re-select the same rows on every tick and re-send the identical email
+// forever, because nothing was written back after a successful send — a
+// supplier who left a draft listing for a month received 30+ copies of the
+// same reminder. Jobs now record a row here and skip recipients seen inside
+// a cooldown window.
+// ---------------------------------------------------------------------------
+
+export const emailDispatchLog = sqliteTable("email_dispatch_log", {
+  id: id(),
+  /** The email tag, e.g. "supplier_incomplete_reminder". */
+  kind: text("kind").notNull(),
+  /** Stable key for the recipient: usually a supplier/contact id or email. */
+  recipientKey: text("recipient_key").notNull(),
+  /** Whether it actually reached a provider (false in console mode). */
+  delivered: integer("delivered", { mode: "boolean" }).notNull().default(false),
+  meta: text("meta"),
+  createdAt: createdAt(),
+}, (t) => ({
+  lookupIdx: index("email_dispatch_kind_recipient_idx").on(t.kind, t.recipientKey, t.createdAt),
+}));
+
+// ---------------------------------------------------------------------------
 // Marketing automation
 // ---------------------------------------------------------------------------
 
@@ -408,6 +444,7 @@ export const campaignContacts = sqliteTable("campaign_contacts", {
   campaignIdx: index("campaign_contacts_campaign_idx").on(t.campaignId),
   emailIdx: index("campaign_contacts_email_idx").on(t.email),
   statusIdx: index("campaign_contacts_status_idx").on(t.status),
+  nextSendIdx: index("campaign_contacts_nextsend_idx").on(t.nextSendAt),
 }));
 
 export const campaignEvents = sqliteTable("campaign_events", {
@@ -422,6 +459,7 @@ export const campaignEvents = sqliteTable("campaign_events", {
 }, (t) => ({
   campaignIdx: index("campaign_events_campaign_idx").on(t.campaignId),
   contactIdx: index("campaign_events_contact_idx").on(t.contactId),
+  typeCreatedIdx: index("campaign_events_typecreated_idx").on(t.type),
 }));
 
 export const suppressionEntries = sqliteTable("suppression_entries", {
@@ -470,6 +508,9 @@ export const contentPages = sqliteTable("content_pages", {
   relatedSupplierId: text("related_supplier_id").references(() => suppliers.id),
 
   generatedFromDataAt: integer("generated_from_data_at", { mode: "timestamp" }),
+
+  /** Operational context for the reviewing admin. NEVER rendered publicly. */
+  internalNote: text("internal_note"),
 
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -539,6 +580,7 @@ export const automationJobs = sqliteTable("automation_jobs", {
 }, (t) => ({
   nameIdx: index("automation_jobs_name_idx").on(t.name),
   statusIdx: index("automation_jobs_status_idx").on(t.status),
+  nameCreatedIdx: index("automation_jobs_namecreated_idx").on(t.name),
 }));
 
 export const auditLogs = sqliteTable("audit_logs", {

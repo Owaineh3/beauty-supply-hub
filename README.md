@@ -15,7 +15,7 @@ and scheduled automation — is implemented against a real database and is exerc
 | Layer | Choice | Why |
 |---|---|---|
 | Framework | Next.js 14 (App Router, TypeScript) | Server-rendered pages + API routes in one deployable app, no separate backend to host. |
-| Database | SQLite via [Drizzle ORM](https://orm.drizzle.team) + `better-sqlite3` | Free, zero-setup, file-based — no database to provision for the MVP. Schema is written to be a one-line change to Postgres later (see `src/db/schema.ts`). |
+| Database | SQLite via [Drizzle ORM](https://orm.drizzle.team) + `better-sqlite3` | Free, zero-setup, file-based — no database to provision for the MVP. **Moving to Postgres is a schema rewrite plus a data migration, not a config change — see [Moving to Postgres](#moving-to-postgres).** |
 | Auth | NextAuth v4 (Credentials provider, JWT sessions) | No paid auth provider required; role-based access (`buyer` / `supplier` / `admin`) baked into the session. |
 | Styling | Tailwind CSS | Fast to build a consistent, warm-neutral / charcoal / accent design system without a component library dependency. |
 | Email | Pluggable provider (`src/lib/email/provider.ts`) | Defaults to console-logging (fully functional demo without any account); swaps to [Resend](https://resend.com) (free tier) when `EMAIL_API_KEY` is set. |
@@ -40,8 +40,15 @@ npm run db:seed     # create an admin user + baseline taxonomy + a few clearly-l
 npm run dev          # http://localhost:3000
 ```
 
-The seed script prints the admin login it created (default `admin@example.com` / `ChangeMe123!` unless you set
-`ADMIN_EMAIL`) — **change that password after first login.**
+The seed script creates an admin account and prints its password **once**. There is no default password: set
+`ADMIN_PASSWORD` (minimum 12 characters) or let the seed generate a random one and copy it from the output.
+Change it afterwards at `/account/password`.
+
+To load the 17 researched real suppliers instead of the demo data:
+
+```bash
+npm run db:seed:real -- --replace-demo   # imports real suppliers, archives the demo ones
+```
 
 ### Running automation jobs locally
 
@@ -170,31 +177,87 @@ manually re-triggerable) at `/admin/automation`.
 - uses an `example.com` website/email so nothing resolves to a real business,
 - should be removed or replaced with real, researched suppliers (via `/admin/research`) before launch.
 
-To clear them: `DELETE FROM suppliers WHERE is_demo = 1;` (or from `/admin/suppliers`, filter and archive them).
+To clear them, run `npm run db:seed:real -- --replace-demo`, which imports the researched real suppliers and
+**archives** the demo rows.
+
+Do not `DELETE FROM suppliers WHERE is_demo = 1` — `content_pages.related_supplier_id`, `messages.supplier_id`
+and `research_queue_items.resulting_supplier_id` all reference `suppliers.id` with no `ON DELETE` rule and
+foreign keys are enforced, so the delete fails with a bare `FOREIGN KEY constraint failed` for any supplier that
+has ever had a spotlight page, a logged message, or a research-queue origin. Archiving removes them from every
+public surface without breaking those references.
+
+## Moving to Postgres
+
+The original note in `src/db/schema.ts` described this as swapping a driver. It is not. Everything below actually
+breaks, and all of it is load-bearing:
+
+| What breaks | Where | Why |
+|---|---|---|
+| `sql\`(unixepoch())\`` defaults | ~25 tables via `createdAt()` / `updatedAt()` | `unixepoch()` does not exist in Postgres. Needs `now()` or `extract(epoch from now())`. |
+| Integer timestamps | ~30 columns, `integer(..., { mode: "timestamp" })` | `pg-core`'s `integer()` has no `mode` option. Column-type change plus a data conversion. |
+| Integer booleans | `integer(..., { mode: "boolean" })` | `pg-core` requires `boolean()`; stored 0/1 must be converted. Drizzle emits `= 1` today, which compiles differently per dialect. |
+| NULL ordering | `lowest_moq`, `recently_checked`, `response_rate` sorts | SQLite sorts NULLs first on ASC and last on DESC; Postgres is the exact opposite, so these sorts invert. (Now written with explicit `case when ... is null` so they survive the move.) |
+| `count(*)` return type | every `sql<number>\`count(*)\`` | `node-postgres` returns bigint as a **string**, so `total === 1` is false and pluralisation breaks. Cast or coerce. |
+| Negative `OFFSET` | `/suppliers?page=0` | SQLite tolerates it; Postgres raises `OFFSET must not be negative`. |
+| Driver + config | `drizzle.config.ts`, `src/db/client.ts` | `dialect`, the `pragma()` calls, and the exported `rawSqlite` all go. `better-sqlite3` is synchronous; `pg` is not. |
+
+Budget a day for this, not an afternoon, and do it before you have production data rather than after.
 
 ## Deploying
 
-This is a standard Next.js app — any Node host works (Vercel, Railway, Render, Fly.io, a VPS). Checklist:
+This is a standard Next.js app — any Node host works (Vercel, Railway, Render, Fly.io, a VPS).
 
-1. Provision Postgres if you want something more durable than a single SQLite file across deploys (see the note in
-   `src/db/schema.ts`), or mount a persistent volume for the SQLite file.
-2. Set every variable in `.env.example` that applies to your deployment.
-3. Run `npm run db:push` (or `drizzle-kit generate` + a migration step) against the production database, then
-   `npm run db:seed` once.
-4. Wire up a scheduler for `/api/cron/run` (see above) so reminders, follow-ups, and content drafts keep flowing
-   without manual intervention.
+**The app refuses to start in production with an unsafe configuration.** `src/instrumentation.ts` runs
+`assertProductionConfig()` at boot and throws on: a missing, placeholder or under-32-character `SESSION_SECRET`;
+a `PUBLIC_APP_URL` or `NEXTAUTH_URL` still pointing at localhost; and `EMAIL_API_KEY` set without `EMAIL_FROM`.
+This is deliberate — sessions are JWT-only with no server-side store, so a weak signing secret is a full
+authentication bypass, and a localhost `PUBLIC_APP_URL` ships emails whose unsubscribe links do not work.
+
+Checklist:
+
+1. **Database.** Either mount a persistent volume for the SQLite file (it must survive redeploys — a serverless
+   filesystem does not) or do the Postgres migration above. Run `npm run db:push`, then `npm run db:seed` once.
+2. **Secrets.** Set every variable in `.env.example` that applies. At minimum: `SESSION_SECRET`
+   (`openssl rand -base64 32`), `NEXTAUTH_URL`, `PUBLIC_APP_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CRON_SECRET`.
+3. **`TRUSTED_PROXY_HOPS`.** Set this to the number of proxies in front of the app (1 for a single load balancer,
+   2 behind Cloudflare). Rate limiting reads the client IP by counting back from the *right* of
+   `X-Forwarded-For`; get this wrong and either every client shares one bucket or the limits are bypassable.
+4. **`MAILING_ADDRESS`.** Required before sending any supplier outreach — CAN-SPAM requires a physical postal
+   address in every commercial message.
+5. **Email.** Without `EMAIL_API_KEY` nothing is actually sent. Sends return `delivered: false` in that mode and
+   the app no longer records those contacts as emailed, but you will have an outreach system that does nothing.
+6. **Scheduler.** `vercel.json` has a daily cron entry; `.github/workflows/cron.yml` does the same from GitHub
+   Actions (set `APP_URL` and `CRON_SECRET` as repo secrets). Any host with cron can run `npm run jobs:run`.
+
+### Rate limiting does not survive horizontal scaling
+
+`src/lib/rateLimit.ts` is an in-process `Map`. On one instance it works; on N instances the effective limit is
+N times higher, and every redeploy resets it. Before scaling out, swap the store for Redis behind the same
+`checkRateLimit` signature — nothing else needs to change.
+
+## Security notes
+
+- Passwords are bcrypt cost 12; minimum 12 characters with mixed case and a digit. Sign-in is rate limited per IP
+  and per IP+account, and always runs a bcrypt comparison even when the account does not exist, so response time
+  does not reveal whether an address is registered.
+- Sessions are JWT with a 7-day max age. The role is re-read from the database every 5 minutes, so demoting or
+  deleting a user takes effect without waiting for token expiry.
+- The admin research fetcher (`src/lib/research.ts`) is SSRF-hardened: http/https only, no credentials in the URL,
+  a port allow-list, DNS resolution checked against private/loopback/link-local ranges (including cloud metadata
+  at 169.254.169.254), redirects followed manually so every hop is re-validated, and a 2 MB response cap.
+- User-supplied links are restricted to http(s) at input (`src/lib/validation/schemas.ts`) and sanitised again at
+  render (`safeExternalHref` in `src/lib/safeUrl.ts`). React does not sanitise `javascript:` hrefs, so both halves
+  are required.
+- Unsubscribe links are HMAC-signed. An unsigned request unsubscribes from the newsletter only; it cannot add a
+  global suppression entry, because suppression also blocks transactional mail.
+- Every free-text field has a length cap. Supplier CSV export escapes leading `=`, `+`, `-`, `@` so a supplier
+  cannot land a formula in a spreadsheet the admin opens.
 
 ## GitHub
 
-This session's connected GitHub access is scoped to specific pre-configured repositories and does not allow
-creating a new repository (`beauty-supply-hub` was not already connected, and the API used to provision repos in
-this environment is intentionally restricted). Per the operating instructions, no token or credential was requested
-from you — the code is committed locally and ready to push as soon as you connect a repository through the
-secure GitHub integration. Once connected:
-
 ```bash
-git remote add origin git@github.com:<your-account>/beauty-supply-hub.git
-git push -u origin main
+git remote -v   # origin https://github.com/Owaineh3/beauty-supply-hub.git
+git push
 ```
 
 ## License

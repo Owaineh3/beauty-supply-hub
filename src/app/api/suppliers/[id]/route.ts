@@ -1,44 +1,46 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db/client";
 import { suppliers, supplierCategories, supplierShippingRegions, brands } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getSession } from "@/lib/session";
 import { scoreCompleteness } from "@/lib/completeness";
 import { logAudit } from "@/lib/audit";
 import { z } from "zod";
+import { text, httpUrl, email as emailField } from "@/lib/validation/schemas";
+import { SUPPLIER_TYPES, SUPPLIER_STATUSES } from "@/lib/constants";
 
 const patchSchema = z.object({
-  businessName: z.string().min(2).optional(),
-  description: z.string().optional().nullable(),
-  supplierType: z.string().optional(),
-  countryId: z.string().optional().nullable(),
-  cityRegion: z.string().optional().nullable(),
-  productKeywords: z.string().optional().nullable(),
+  businessName: z.string().trim().min(2).max(160).optional(),
+  description: text(5000, "Description"),
+  supplierType: z.enum(SUPPLIER_TYPES).optional(),
+  countryId: text(64, "Country"),
+  cityRegion: text(120, "City / region"),
+  productKeywords: text(2000, "Product keywords"),
   minOrderQuantity: z.coerce.number().int().positive().optional().nullable(),
-  minOrderUnit: z.string().optional().nullable(),
+  minOrderUnit: text(60, "Minimum order unit"),
   sampleAvailable: z.boolean().optional(),
   privateLabelAvailable: z.boolean().optional(),
   whiteLabelAvailable: z.boolean().optional(),
   customFormulationAvailable: z.boolean().optional(),
-  packagingOptions: z.string().optional().nullable(),
-  manufacturingCapabilities: z.string().optional().nullable(),
-  priceRange: z.string().optional().nullable(),
-  leadTimeEstimate: z.string().optional().nullable(),
-  deliveryOptions: z.string().optional().nullable(),
-  paymentMethods: z.string().optional().nullable(),
-  website: z.string().optional().nullable(),
-  catalogueUrl: z.string().optional().nullable(),
-  businessEmail: z.string().email().optional(),
-  businessPhone: z.string().optional().nullable(),
-  logoUrl: z.string().optional().nullable(),
-  coverImageUrl: z.string().optional().nullable(),
-  categoryIds: z.array(z.string()).optional(),
-  shippingRegionIds: z.array(z.string()).optional(),
-  brandNames: z.string().optional().nullable(),
+  packagingOptions: text(2000, "Packaging options"),
+  manufacturingCapabilities: text(3000, "Manufacturing capabilities"),
+  priceRange: text(200, "Price range"),
+  leadTimeEstimate: text(200, "Lead time"),
+  deliveryOptions: text(2000, "Delivery options"),
+  paymentMethods: text(1000, "Payment methods"),
+  website: httpUrl("Website"),
+  catalogueUrl: httpUrl("Catalogue URL"),
+  businessEmail: emailField("Business email").optional(),
+  businessPhone: text(40, "Phone"),
+  logoUrl: httpUrl("Logo URL"),
+  coverImageUrl: httpUrl("Cover image URL"),
+  categoryIds: z.array(z.string().max(64)).max(50).optional(),
+  shippingRegionIds: z.array(z.string().max(64)).max(50).optional(),
+  brandNames: text(2000, "Brand names"),
   // Admin-only fields (checked below):
-  status: z.string().optional(),
+  status: z.enum(SUPPLIER_STATUSES).optional(),
   isFeatured: z.boolean().optional(),
-  adminNotes: z.string().optional().nullable(),
+  adminNotes: text(4000, "Admin notes"),
 });
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -63,7 +65,22 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const merged = { ...existing, ...data };
+
+  // Category and shipping-region counts are worth 18 of the 110 completeness
+  // points. They were omitted here (but supplied on the submit and research-
+  // approve paths), so EVERY profile edit — even fixing a typo — silently
+  // knocked a complete profile from 100 down to 84, demoting the supplier in
+  // both search order and match scoring with nothing shown as missing.
+  const categoryCount = data.categoryIds
+    ? data.categoryIds.length
+    : (await db.select({ c: sql<number>`count(*)` }).from(supplierCategories).where(eq(supplierCategories.supplierId, params.id)))[0]?.c ?? 0;
+  const shippingRegionCount = data.shippingRegionIds
+    ? data.shippingRegionIds.length
+    : (await db.select({ c: sql<number>`count(*)` }).from(supplierShippingRegions).where(eq(supplierShippingRegions.supplierId, params.id)))[0]?.c ?? 0;
+
   const { score } = scoreCompleteness({
+    categoryCount,
+    shippingRegionCount,
     businessName: merged.businessName,
     description: merged.description,
     logoUrl: merged.logoUrl,

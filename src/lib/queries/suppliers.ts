@@ -81,13 +81,18 @@ export async function searchSuppliers(filters: SupplierFilters, sort: SupplierSo
   const orderBy = (() => {
     switch (sort) {
       case "recently_checked":
-        return desc(suppliers.lastCheckedAt);
+        return sql`case when ${suppliers.lastCheckedAt} is null then 1 else 0 end asc, ${suppliers.lastCheckedAt} desc`;
       case "profile_completeness":
         return desc(suppliers.profileCompleteness);
       case "response_rate":
-        return desc(suppliers.responseRate);
+        return sql`case when ${suppliers.responseRate} is null then 1 else 0 end asc, ${suppliers.responseRate} desc`;
       case "lowest_moq":
-        return asc(suppliers.minOrderQuantity);
+        // SQLite sorts NULLs FIRST on ASC, so the flagship "accepts small
+        // orders" sort previously led with every supplier that never
+        // disclosed an MOQ, burying the genuinely low-MOQ ones. Push
+        // undisclosed values last explicitly — this also survives the
+        // Postgres port, where the NULL default is the opposite.
+        return sql`case when ${suppliers.minOrderQuantity} is null then 1 else 0 end asc, ${suppliers.minOrderQuantity} asc`;
       case "featured":
         return desc(suppliers.isFeatured);
       case "relevance":
@@ -118,9 +123,19 @@ export async function searchSuppliers(filters: SupplierFilters, sort: SupplierSo
   return { results: rows, total: countRows[0]?.count ?? 0 };
 }
 
-export async function getSupplierBySlug(slug: string) {
+/**
+ * Fetch a supplier for public display.
+ *
+ * `includeNonPublic` exists for admin previews only. Without the status
+ * filter, draft, suspended and archived listings were fully readable by
+ * direct URL — including a listing suspended after an inaccuracy report, and
+ * the losing side of a merge. Slugs are derived from the business name, so
+ * they are guessable.
+ */
+export async function getSupplierBySlug(slug: string, opts?: { includeNonPublic?: boolean }) {
   const [supplier] = await db.select().from(suppliers).where(eq(suppliers.slug, slug)).limit(1);
   if (!supplier) return null;
+  if (!opts?.includeNonPublic && !PUBLIC_SUPPLIER_STATUSES.includes(supplier.status as any)) return null;
 
   const [cats, brandRows, shipRegions, country] = await Promise.all([
     db

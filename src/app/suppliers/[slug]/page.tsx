@@ -7,6 +7,7 @@ import { SUPPLIER_TYPE_LABELS, SUPPLIER_STATUS_DESCRIPTIONS, type SupplierType, 
 import ReportListingForm from "@/components/ReportListingForm";
 import SaveSupplierButton from "@/components/SaveSupplierButton";
 import type { Metadata } from "next";
+import { safeExternalHref } from "@/lib/safeUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function SupplierDetailPage({ params }: { params: { slug: s
           <div className="card overflow-hidden">
             {supplier.coverImageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={supplier.coverImageUrl} alt="" className="h-40 w-full object-cover" />
+              <img src={safeExternalHref(supplier.coverImageUrl) ?? ""} alt="" className="h-40 w-full object-cover" />
             )}
             <div className="p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -49,7 +50,7 @@ export default async function SupplierDetailPage({ params }: { params: { slug: s
                   <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cream-200 text-lg font-semibold text-charcoal-700">
                     {supplier.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={supplier.logoUrl} alt="" className="h-full w-full rounded-2xl object-cover" />
+                      <img src={safeExternalHref(supplier.logoUrl) ?? ""} alt="" className="h-full w-full rounded-2xl object-cover" />
                     ) : (
                       supplier.businessName.slice(0, 2).toUpperCase()
                     )}
@@ -141,19 +142,19 @@ export default async function SupplierDetailPage({ params }: { params: { slug: s
             <h2 className="text-sm font-semibold uppercase tracking-wide text-charcoal-500">Contact</h2>
             <div className="mt-4 space-y-2 text-sm">
               {supplier.website && (
-                <a href={supplier.website} target="_blank" rel="noopener noreferrer nofollow" className="block text-accent-600 hover:text-accent-700">
+                <a href={safeExternalHref(supplier.website) ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="block text-accent-600 hover:text-accent-700">
                   Visit website ↗
                 </a>
               )}
               {supplier.catalogueUrl && (
-                <a href={supplier.catalogueUrl} target="_blank" rel="noopener noreferrer nofollow" className="block text-accent-600 hover:text-accent-700">
+                <a href={safeExternalHref(supplier.catalogueUrl) ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="block text-accent-600 hover:text-accent-700">
                   View catalogue ↗
                 </a>
               )}
               {Object.entries(social)
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
-                  <a key={k} href={v as string} target="_blank" rel="noopener noreferrer nofollow" className="block capitalize text-accent-600 hover:text-accent-700">
+                  <a key={k} href={safeExternalHref(v as string) ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="block capitalize text-accent-600 hover:text-accent-700">
                     {k} ↗
                   </a>
                 ))}
@@ -174,7 +175,7 @@ export default async function SupplierDetailPage({ params }: { params: { slug: s
                 <div className="flex justify-between"><dt className="text-charcoal-500">Response rate</dt><dd>{Math.round(supplier.responseRate * 100)}%</dd></div>
               )}
               {supplier.sourceUrl && (
-                <div className="flex justify-between gap-2"><dt className="text-charcoal-500">Source</dt><dd className="truncate text-right"><a href={supplier.sourceUrl} className="text-accent-600 hover:underline" target="_blank" rel="noopener noreferrer nofollow">Original listing ↗</a></dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-charcoal-500">Source</dt><dd className="truncate text-right"><a href={safeExternalHref(supplier.sourceUrl) ?? "#"} className="text-accent-600 hover:underline" target="_blank" rel="noopener noreferrer nofollow">Original listing ↗</a></dd></div>
               )}
             </dl>
           </div>
